@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>电动摩托车动力匹配系统 v2.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #1a2a6c 0%, #b21f1f 50%, #fdbb2d 100%); 
+            min-height: 100vh; 
+            padding: 10px; 
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow-y: auto; /* Ensure scrolling if needed */
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .container { max-width: 1800px; margin: 0 auto; }
+        .header { 
+            text-align: center; 
+            color: white; 
+            margin-bottom: 15px; 
+            padding-top: 5px;
+            animation: fadeInDown 0.8s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .header-text { text-align: left; }
+        .header h1 { font-size: 1.8em; margin-bottom: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .header p { opacity: 0.9; font-size: 1em; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+
+        .main-content { 
+            display: grid; 
+            grid-template-columns: 400px 1fr; /* Sidebar layout for wide screens */
+            gap: 20px; 
+            align-items: start;
+        }
+        .card { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); 
+            animation: fadeInUp 0.8s ease-out;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        
+        .card h2 { color: #2c3e50; margin-bottom: 12px; font-size: 1.2em; border-bottom: 2px solid #3498db; padding-bottom: 8px; position: relative; }
+        .card h2::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: #e74c3c;
+            transition: width 0.3s;
+        }
+        .card:hover h2::after { width: 100px; }
+        
+        form { display: flex; flex-direction: column; gap: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { color: #333; font-weight: 600; font-size: 0.9em; display: flex; justify-content: space-between; align-items: center; }
+        .range-hint { color: #7f8c8d; font-size: 0.75em; font-weight: 400; margin-left: auto; background: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 4px; }
+        
+        .form-group input, .form-group select { 
+            padding: 8px 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 6px; 
+            font-size: 0.9em; 
+            transition: all 0.3s; 
+            background: #fdfdfd;
+        }
+        .form-group input:focus, .form-group select:focus { 
+            outline: none; 
+            border-color: #3498db; 
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2); 
+            transform: scale(1.01);
+        }
+        
+        /* Changed to single column for sidebar layout */
+        .form-columns {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .form-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .button-group { display: flex; gap: 10px; margin-top: 10px; }
+        button { 
+            flex: 1; 
+            padding: 10px; 
+            border: none; 
+            border-radius: 6px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            font-size: 0.95em; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-calculate { 
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+        }
+        .btn-calculate:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 8px 25px rgba(231, 76, 60, 0.6); 
+        }
+        .btn-calculate:active { transform: translateY(-1px); }
+        .btn-calculate::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+        .btn-calculate:hover::after { left: 100%; }
+
+        .btn-reset { background: #ecf0f1; color: #7f8c8d; }
+        .btn-reset:hover { background: #dde1e5; color: #2c3e50; }
+        
+        .loading { display: none; text-align: center; padding: 15px; color: #3498db; }
+        .spinner { border: 3px solid #f3f3f3; border-top: 3px solid #3498db; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s ease-in-out infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .error { background: #ffebee; color: #c62828; padding: 10px; border-radius: 6px; margin-top: 10px; border-left: 4px solid #c62828; display: none; animation: shake 0.5s; font-size: 0.9em; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .error.show { display: block; }
+        
+        #resultsContainer { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); /* Auto-fill grid for results */
+            gap: 15px; 
+            opacity: 0; 
+            max-height: 0; 
+            overflow: hidden; 
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        #resultsContainer.show { opacity: 1; max-height: 2000px; padding-top: 5px; }
+        
+        .result-section { 
+            background: #f8fbff; 
+            padding: 15px; 
+            border-radius: 10px; 
+            border-left: 4px solid #3498db; 
+            border-right: 1px solid #eee;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            transition: transform 0.3s;
+            height: 100%; /* Equal height */
+        }
+        .result-section:hover { transform: translateY(-3px); background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        
+        .result-section h4 { color: #2980b9; margin-bottom: 10px; font-size: 1.05em; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        
+        .result-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .result-item { 
+            background: white; 
+            padding: 10px; 
+            border-radius: 6px; 
+            border-left: 3px solid #bdc3c7; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            transition: all 0.2s;
+        }
+        .result-item:hover { transform: translateX(3px); border-left-color: #e74c3c; }
+        
+        .result-item h3 { color: #7f8c8d; font-size: 0.85em; font-weight: 600; margin: 0; }
+        .result-value { display: flex; align-items: center; gap: 5px; }
+        .value { font-size: 1em; font-weight: 800; color: #2c3e50; font-family: 'SF Mono', 'Courier New', monospace; }
+        .unit { color: #95a5a6; font-size: 0.75em; font-weight: 600; }
+        
+        .empty-state { text-align: center; padding: 40px 20px; color: #bdc3c7; grid-column: 1 / -1; }
+        .empty-state p { font-size: 1.1em; }
+
+        /* Advanced Options Styles */
+        .advanced-toggle { margin: 10px 0 15px 0; }
+        .btn-advanced { width: 100%; padding: 10px; background: #f8f9fa; color: #2c3e50; border: 1px solid #e9ecef; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: left; display: flex; justify-content: space-between; align-items: center; font-size: 0.9em; }
+        .btn-advanced:hover { background: #e2e6ea; }
+        .btn-advanced::after { content: '▼'; font-size: 0.8em; transition: transform 0.3s; }
+        .btn-advanced.active::after { transform: rotate(180deg); }
+        
+        .advanced-options { 
+            display: none; 
+            margin-bottom: 15px; 
+            padding: 15px; 
+            background: #f8f9fa; 
+            border-radius: 8px; 
+            border: 1px solid #e9ecef;
+        }
+        .advanced-options.show { display: block; animation: slideDown 0.3s ease-out; }
+        
+        @keyframes slideDown { 
+            from { opacity: 0; transform: translateY(-10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 1200px) {
+            .container { max-width: 1000px; }
+            .main-content { grid-template-columns: 1fr; }
+            .form-columns { display: grid; grid-template-columns: 1fr 1fr; }
+            #resultsContainer { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+            .header { flex-direction: column; }
+            .header-text { text-align: center; }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 5px; }
+            .form-columns { grid-template-columns: 1fr; }
+            .motorcycle-svg { width: 180px; height: 80px; }
+        }
+
+        /* 摩托车动画图标 */
+        .motorcycle-icon {
+            display: flex;
+            justify-content: center;
+            margin-right: 20px;
+            perspective: 500px;
+        }
+        .motorcycle-svg {
+            width: 200px;
+            height: 90px;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.4));
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(-1deg); }
+        }
+        
+        .wheel {
+            transform-origin: center;
+            animation: wheelSpin 0.2s linear infinite;
+        }
+        @keyframes wheelSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .motorcycle-svg:hover {
+            animation: engineVibrate 0.1s linear infinite;
+        }
+        @keyframes engineVibrate {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(1px, 1px); }
+            50% { transform: translate(0, 0); }
+            75% { transform: translate(-1px, -1px); }
+            100% { transform: translate(0, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <!-- 摩托车动画图标 - 哈雷Sportster S风格 -->
+            <div class="motorcycle-icon">
+                <svg class="motorcycle-svg" viewBox="0 0 220 100" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 定义渐变 -->
+                    <defs>
+                        <linearGradient id="bodyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#2a2a2a"/>
+                            <stop offset="50%" style="stop-color:#111"/>
+                            <stop offset="100%" style="stop-color:#050505"/>
+                        </linearGradient>
+                        <linearGradient id="bronzeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#cca580"/>
+                            <stop offset="50%" style="stop-color:#8c6a4a"/>
+                            <stop offset="100%" style="stop-color:#5e4430"/>
+                        </linearGradient>
+                        <linearGradient id="engineGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#4a4a4a"/>
+                            <stop offset="50%" style="stop-color:#2a2a2a"/>
+                            <stop offset="100%" style="stop-color:#1a1a1a"/>
+                        </linearGradient>
+                        <linearGradient id="tireGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#333"/>
+                            <stop offset="50%" style="stop-color:#1a1a1a"/>
+                            <stop offset="100%" style="stop-color:#333"/>
+                        </linearGradient>
+                    </defs>
+                    
+                    <!-- 后轮 - 宽胎运动轮毂 -->
+                    <g class="wheel" style="transform-origin: 40px 75px;">
+                        <!-- 轮胎 -->
+                        <circle cx="40" cy="75" r="23" fill="url(#tireGradient)"/>
+                        <circle cx="40" cy="75" r="20" fill="none" stroke="#222" stroke-width="5"/>
+                        <!-- 轮毂 - 青铜色多辐条 -->
+                        <circle cx="40" cy="75" r="13" fill="#111"/>
+                        <circle cx="40" cy="75" r="11" fill="none" stroke="url(#bronzeGradient)" stroke-width="2"/>
+                        <!-- 辐条 -->
+                        <path d="M40 64 L40 86 M32 68 L48 82 M32 82 L48 68" stroke="url(#bronzeGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="40" cy="75" r="3" fill="#333"/>
+                    </g>
+                    
+                    <!-- 前轮 - 肥胎设计 -->
+                    <g class="wheel" style="transform-origin: 175px 75px;">
+                        <!-- 轮胎 - 更宽 -->
+                        <circle cx="175" cy="75" r="23" fill="url(#tireGradient)"/>
+                        <circle cx="175" cy="75" r="20" fill="none" stroke="#222" stroke-width="5"/>
+                        <!-- 轮毂 -->
+                        <circle cx="175" cy="75" r="13" fill="#111"/>
+                        <circle cx="175" cy="75" r="11" fill="none" stroke="url(#bronzeGradient)" stroke-width="2"/>
+                        <!-- 辐条 -->
+                        <path d="M175 64 L175 86 M167 68 L183 82 M167 82 L183 68" stroke="url(#bronzeGradient)" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="175" cy="75" r="3" fill="#333"/>
+                    </g>
+                    
+                    <!-- 高位排气 - 标志性青铜色双出 -->
+                    <path d="M60 55 L90 55 L100 52 L50 52" fill="none" stroke="url(#bronzeGradient)" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M25 68 Q20 68 18 64 Q16 58 22 54 L60 54" stroke="url(#bronzeGradient)" stroke-width="7" fill="none" stroke-linecap="round"/>
+                    <path d="M25 68 Q20 68 18 64 Q16 58 22 54 L60 54" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none"/>
+                    
+                    <!-- 后摇臂 -->
+                    <path d="M90 60 L40 75" stroke="#111" stroke-width="10" stroke-linecap="round"/>
+                    
+                    <!-- 强壮的V型发动机 -->
+                    <g>
+                        <!-- 引擎主体 -->
+                        <path d="M70 45 L100 45 L105 70 L60 70 Z" fill="url(#engineGradient)"/>
+                        <!-- 前缸 -->
+                        <path d="M95 45 L105 30 L98 28 L85 45 Z" fill="#333"/>
+                        <path d="M102 32 L95 30" stroke="#555" stroke-width="1"/>
+                        <path d="M100 35 L93 33" stroke="#555" stroke-width="1"/>
+                        <!-- 后缸 -->
+                        <path d="M75 45 L65 30 L72 28 L85 45 Z" fill="#333"/>
+                        <path d="M68 32 L75 30" stroke="#555" stroke-width="1"/>
+                        <path d="M70 35 L77 33" stroke="#555" stroke-width="1"/>
+                        <!-- 青铜色引擎装饰盖 -->
+                        <circle cx="85" cy="58" r="8" fill="url(#bronzeGradient)"/>
+                        <circle cx="85" cy="58" r="4" fill="#222"/>
+                        <rect x="82" y="55" width="6" height="6" fill="#111"/>
+                    </g>
+                    
+                    <!-- 油箱 - 扁平肌肉感 -->
+                    <path d="M65 28 Q85 18 115 25 L120 32 Q105 30 85 30 L75 35 Z" fill="url(#bodyGradient)"/>
+                    <!-- 品牌标 -->
+                    <rect x="85" y="24" width="20" height="6" rx="2" fill="#222"/>
+                    <text x="88" y="28" font-size="3" fill="#fff" font-family="Arial">H-D</text>
+                    
+                    <!-- 座椅 - 极简单座 -->
+                    <path d="M55 30 Q45 28 40 33 L42 38 Q52 35 65 35 Z" fill="#111"/>
+                    <path d="M55 30 L65 35 L75 35 L65 28 Z" fill="#222"/>
+                    
+                    <!-- 后挡泥板/牌照架 -->
+                    <path d="M15 55 Q35 45 55 52 L52 58 Q35 52 18 58 Z" fill="#111"/>
+                    
+                    <!-- 车架连接 -->
+                    <path d="M105 45 L135 50 L150 55" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+                    
+                    <!-- 倒立前叉 - 黑色粗壮 -->
+                    <path d="M150 50 L170 75" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M155 50 L175 75" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+                    
+                    <!-- 前大灯 - 胶囊型LED -->
+                    <rect x="156" y="38" width="12" height="8" rx="3" fill="#222"/>
+                    <path d="M158 39 H166" stroke="#fff" stroke-width="2"/>
+                    <rect x="158" y="42" width="8" height="2" fill="#ffffcc"/>
+                    
+                    <!-- 仪表盘 - 扁圆 -->
+                    <ellipse cx="140" cy="35" rx="8" ry="3" fill="#111"/>
+                    
+                    <!-- 手把 - 低平把 -->
+                    <path d="M135 32 Q125 28 115 30" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <path d="M145 35 Q155 30 165 32" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    
+                    <!-- 端子后视镜 - 圆形向下 -->
+                    <circle cx="112" cy="30" r="4" fill="#111" stroke="#333" stroke-width="1"/>
+                    <line x1="115" y1="30" x2="118" y2="30" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- 散热器护罩 -->
+                    <path d="M140 55 L140 70 L125 70 L125 55 Z" fill="#222"/>
+                    <line x1="128" y1="58" x2="137" y2="58" stroke="#333" stroke-width="1"/>
+                    <line x1="128" y1="62" x2="137" y2="62" stroke="#333" stroke-width="1"/>
+                    <line x1="128" y1="66" x2="137" y2="66" stroke="#333" stroke-width="1"/>
+                    
+                    <!-- 下导流罩 - 运动感 -->
+                    <path d="M70 70 L100 70 L110 75 L60 75 Z" fill="#111"/>
+                    
+                    <!-- 绿色电动标志 -->
+                    <path d="M90 20 L94 26 L92 26 L95 31 L89 31 L93 26 L90 26 Z" fill="#00ff00" stroke="#00cc00" stroke-width="0.5"/>
+                </svg>
+            </div>
+            
+            <h1>⚡ 电动摩托车动力匹配系统</h1>
+            <p>智能计算最优电机和电池配置方案</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 左侧表单 -->
+            <div class="card">
+                <h2>📋 需求输入</h2>
+                <form id="inputForm">
+                    <div class="form-columns">
+                        <!-- 第一列 -->
+                        <div class="form-column">
+                            <div class="form-group">
+                                <label for="motorType">电机类型</label>
+                                <select id="motorType">
+                                    <option value="mid">中置电机 (效率高)</option>
+                                    <option value="hub">轮毂电机 (直驱)</option>
+                                    <option value="side">侧挂电机 (成本低)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="maxSpeed">最高车速 (km/h) <span class="range-hint">1-200</span></label>
+                                <input type="number" id="maxSpeed" value="100" min="1" max="200" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="range">续航里程 (km) <span class="range-hint">1-500</span></label>
+                                <input type="number" id="range" value="100" min="1" max="500" required>
+                            </div>
+                        </div>
+
+                        <!-- 第二列 (基础) -->
+                        <div class="form-column">
+                            <div class="form-group">
+                                <label for="riderWeight">骑手体重 (kg) <span class="range-hint">40-200</span></label>
+                                <input type="number" id="riderWeight" value="75" min="40" max="200">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="motorcycleWeight">摩托车质量 (kg) <span class="range-hint">50-300</span></label>
+                                <input type="number" id="motorcycleWeight" value="120" min="50" max="300">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="accelerationTime">加速时间 (s) <span class="range-hint">1-20</span></label>
+                                <input type="number" id="accelerationTime" value="5.0" min="1" max="20" step="0.5">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 高级选项开关 -->
+                    <div class="advanced-toggle">
+                        <button type="button" id="advancedBtn" class="btn-advanced">高级参数配置</button>
+                    </div>
+
+                    <!-- 高级选项区域 -->
+                    <div id="advancedOptions" class="advanced-options">
+                        <div class="form-columns">
+                            <!-- 高级选项第一列 -->
+                            <div class="form-column">
+                                <div class="form-group">
+                                    <label for="frontWheelSize">前轮尺寸 (英寸) <span class="range-hint">10-23</span></label>
+                                    <input type="number" id="frontWheelSize" value="17" min="10" max="23" step="0.5">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="rearWheelSize">后轮尺寸 (英寸) <span class="range-hint">10-23</span></label>
+                                    <input type="number" id="rearWheelSize" value="17" min="10" max="23" step="0.5">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="wheelbase">轴距 (mm) <span class="range-hint">800-2000</span></label>
+                                    <input type="number" id="wheelbase" value="1400" min="800" max="2000" step="10">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="bodyLength">车身长 (mm) <span class="range-hint">1000-2500</span></label>
+                                    <input type="number" id="bodyLength" value="2000" min="1000" max="2500" step="10">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="bodyWidth">车身宽 (mm) <span class="range-hint">500-1200</span></label>
+                                    <input type="number" id="bodyWidth" value="800" min="500" max="1200" step="10">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="bodyHeight">车身高 (mm) <span class="range-hint">600-1600</span></label>
+                                    <input type="number" id="bodyHeight" value="1100" min="600" max="1600" step="10">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="seatHeight">座高 (mm) <span class="range-hint">500-1000</span></label>
+                                    <input type="number" id="seatHeight" value="750" min="500" max="1000" step="10">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="groundClearance">离地间隙 (mm) <span class="range-hint">50-300</span></label>
+                                    <input type="number" id="groundClearance" value="150" min="50" max="300" step="10">
+                                </div>
+                            </div>
+
+                            <!-- 高级选项第二列 -->
+                        <div class="form-column">
+                            <div class="form-group">
+                                <label for="airCoefficient">风阻系数 <span class="range-hint">0.3-1.0</span></label>
+                                <input type="number" id="airCoefficient" value="0.5" min="0.3" max="1.0" step="0.05">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="rollingResistance">滚阻系数 <span class="range-hint">0.010-0.030</span></label>
+                                <input type="number" id="rollingResistance" value="0.015" min="0.010" max="0.030" step="0.001">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="motorEfficiency">电机效率 (%) <span class="range-hint">80-98</span></label>
+                                <input type="number" id="motorEfficiency" value="90" min="80" max="98" step="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="batteryEfficiency">电池效率 (%) <span class="range-hint">85-99</span></label>
+                                <input type="number" id="batteryEfficiency" value="95" min="85" max="99" step="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="transmissionEfficiency">传动效率 (%) <span class="range-hint">85-99</span></label>
+                                <input type="number" id="transmissionEfficiency" value="95" min="85" max="99" step="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="batteryVoltage">电池电压 (V) <span class="range-hint">24-800</span></label>
+                                <input type="number" id="batteryVoltage" value="72" min="24" max="800" step="12">
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn-calculate">🔧 计算</button>
+                        <button type="reset" class="btn-reset">✖ 重置</button>
+                    </div>
+
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p style="margin-top: 10px;">计算中...</p>
+                    </div>
+
+                    <div class="error" id="error"></div>
+                </form>
+            </div>
+
+            <!-- 右侧结果 -->
+            <div class="card">
+                <h2>⚙️ 配置结果</h2>
+                <div id="emptyState" class="empty-state">
+                    <p>输入参数后点击"计算"按钮</p>
+                </div>
+                <div id="resultsContainer">
+                    <!-- 电机参数 -->
+                    <div class="result-section">
+                        <h4>🔌 电机参数</h4>
+                        <div class="result-item">
+                            <h3>额定功率</h3>
+                            <div class="result-value"><span class="value" id="motorRatedPower">0</span><span class="unit">kW</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>最大功率</h3>
+                            <div class="result-value"><span class="value" id="motorMaxPower">0</span><span class="unit">kW</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>扭矩</h3>
+                            <div class="result-value"><span class="value" id="motorTorque">0</span><span class="unit">N·m</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>转速</h3>
+                            <div class="result-value"><span class="value" id="motorSpeed">0</span><span class="unit">rpm</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 电池参数 -->
+                    <div class="result-section">
+                        <h4>🔋 电池参数</h4>
+                        <div class="result-item">
+                            <h3>容量</h3>
+                            <div class="result-value"><span class="value" id="batteryCapacity">0</span><span class="unit">kWh</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>电压</h3>
+                            <div class="result-value"><span class="value" id="batteryVoltageResult">0</span><span class="unit">V</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>放电电流</h3>
+                            <div class="result-value"><span class="value" id="batteryCurrent">0</span><span class="unit">A</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 性能指标 -->
+                    <div class="result-section">
+                        <h4>📊 性能指标</h4>
+                        <div class="result-item">
+                            <h3>总重量</h3>
+                            <div class="result-value"><span class="value" id="totalWeight">0</span><span class="unit">kg</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>制动距离</h3>
+                            <div class="result-value"><span class="value" id="brakeDistance">0</span><span class="unit">m</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>功率密度</h3>
+                            <div class="result-value"><span class="value" id="powerDensity">0</span><span class="unit">kW/kg</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>续航时间</h3>
+                            <div class="result-value"><span class="value" id="rangeTime">0</span><span class="unit">h</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 线束与保护 -->
+                    <div class="result-section">
+                        <h4>⚡ 线束与保护</h4>
+                        <div class="result-item">
+                            <h3>最大电流</h3>
+                            <div class="result-value"><span class="value" id="wiringMaxCurrent">0</span><span class="unit">A</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>推荐线径</h3>
+                            <div class="result-value"><span class="value" id="wiringWireSize">0</span><span class="unit">mm²</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>线缆类型</h3>
+                            <div class="result-value"><span class="value" id="wiringWireType">-</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>绝缘等级</h3>
+                            <div class="result-value"><span class="value" id="wiringInsulation">-</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>空开规格</h3>
+                            <div class="result-value"><span class="value" id="wiringBreakerRating">0</span><span class="unit">A</span></div>
+                        </div>
+                        <div class="result-item">
+                            <h3>空开类型</h3>
+                            <div class="result-value"><span class="value" id="wiringBreakerType">-</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('inputForm');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const errorDiv = document.getElementById('error');
+        
+        // Advanced Options Toggle
+        const advancedBtn = document.getElementById('advancedBtn');
+        const advancedOptions = document.getElementById('advancedOptions');
+
+        // 自动保存/加载配置 (Auto-save/load configuration)
+        const saveState = () => {
+            const data = {};
+            form.querySelectorAll('input, select').forEach(el => data[el.id] = el.value);
+            localStorage.setItem('vsaicode_config', JSON.stringify(data));
+        };
+
+        const loadState = () => {
+            const saved = localStorage.getItem('vsaicode_config');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.keys(data).forEach(key => {
+                    const el = document.getElementById(key);
+                    if (el) el.value = data[key];
+                });
+            }
+        };
+
+        loadState();
+        form.addEventListener('change', saveState);
+
+        advancedBtn.addEventListener('click', () => {
+            advancedOptions.classList.toggle('show');
+            advancedBtn.classList.toggle('active');
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            errorDiv.classList.remove('show');
+            loading.style.display = 'block';
+            resultsContainer.classList.remove('show');
+            emptyState.style.display = 'block';
+
+            try {
+                const motorType = document.getElementById('motorType').value;
+                const getVal = (id, def = null) => {
+                    const val = parseFloat(document.getElementById(id).value);
+                    return isNaN(val) ? def : val;
+                };
+                
+                const requestBody = {
+                    max_speed: getVal('maxSpeed'),
+                    range: getVal('range'),
+                    rider_weight: getVal('riderWeight'),
+                    motorcycle_weight: getVal('motorcycleWeight'),
+                    motor_type: motorType,
+                    front_wheel_size: getVal('frontWheelSize', 17),
+                    rear_wheel_size: getVal('rearWheelSize', 17),
+                    wheelbase: getVal('wheelbase'),
+                    body_length: getVal('bodyLength'),
+                    body_width: getVal('bodyWidth'),
+                    body_height: getVal('bodyHeight'),
+                    seat_height: getVal('seatHeight'),
+                    ground_clearance: getVal('groundClearance'),
+                    air_coefficient: getVal('airCoefficient'),
+                    rolling_resistance: getVal('rollingResistance'),
+                    motor_efficiency: getVal('motorEfficiency'),
+                    battery_efficiency: getVal('batteryEfficiency'),
+                    transmission_efficiency: getVal('transmissionEfficiency'),
+                    acceleration_time: getVal('accelerationTime'),
+                    battery_voltage: getVal('batteryVoltage'),
+
+                };
+
+                const response = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '计算失败');
+                }
+
+                const data = await response.json();
+                
+                // 更新电机参数
+                document.getElementById('motorRatedPower').textContent = data.motor.rated_power_kw.toFixed(2);
+                document.getElementById('motorMaxPower').textContent = data.motor.max_power_kw.toFixed(2);
+                document.getElementById('motorTorque').textContent = data.motor.torque_nm.toFixed(2);
+                document.getElementById('motorSpeed').textContent = Math.round(data.motor.speed_rpm).toLocaleString();
+                
+                // 更新电池参数
+                document.getElementById('batteryCapacity').textContent = data.battery.capacity_kwh.toFixed(2);
+                document.getElementById('batteryVoltageResult').textContent = data.battery.voltage_v;
+                document.getElementById('batteryCurrent').textContent = data.battery.current_a.toFixed(1);
+                
+                // 更新性能指标
+                document.getElementById('totalWeight').textContent = data.performance.total_weight_kg.toFixed(2);
+                document.getElementById('brakeDistance').textContent = data.performance.brake_distance_m.toFixed(2);
+                
+                const powerDensity = data.motor.rated_power_kw / data.performance.total_weight_kg;
+                document.getElementById('powerDensity').textContent = powerDensity.toFixed(3);
+                
+                const rangeTime = parseFloat(document.getElementById('range').value) / parseFloat(document.getElementById('maxSpeed').value);
+                document.getElementById('rangeTime').textContent = rangeTime.toFixed(2);
+
+                // 更新线束与保护参数
+                document.getElementById('wiringMaxCurrent').textContent = data.wiring.max_current_a.toFixed(1);
+                document.getElementById('wiringWireSize').textContent = data.wiring.wire_size_mm2;
+                document.getElementById('wiringWireType').textContent = data.wiring.wire_type;
+                document.getElementById('wiringInsulation').textContent = data.wiring.insulation_type;
+                document.getElementById('wiringBreakerRating').textContent = data.wiring.breaker_rating_a;
+                document.getElementById('wiringBreakerType').textContent = data.wiring.breaker_type;
+
+                emptyState.style.display = 'none';
+                resultsContainer.classList.add('show');
+            } catch (error) {
+                errorDiv.classList.add('show');
+                errorDiv.textContent = '❌ ' + error.message;
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

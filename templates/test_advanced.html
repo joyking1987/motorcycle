@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>高级选项测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .advanced-toggle {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .btn-advanced {
+            width: 200px;
+            padding: 10px;
+            background: #f5f5f5;
+            color: #667eea;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .btn-advanced:hover {
+            background: #efefef;
+        }
+
+        .advanced-options {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .advanced-options.show {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>高级选项测试</h1>
+    
+    <div class="advanced-toggle">
+        <button type="button" id="advancedBtn" class="btn-advanced">▼ 高级选项</button>
+    </div>
+
+    <div id="advancedOptions" class="advanced-options">
+        <div class="form-group">
+            <label for="motorcycleWeight">摩托车整备质量</label>
+            <input type="number" id="motorcycleWeight" value="120" min="50" max="300" step="1">
+        </div>
+
+        <div class="form-group">
+            <label for="airCoefficient">空气阻力系数</label>
+            <input type="number" id="airCoefficient" value="0.5" min="0.3" max="1.0" step="0.05">
+        </div>
+
+        <div class="form-group">
+            <label for="motorEfficiency">电机效率</label>
+            <input type="number" id="motorEfficiency" value="90" min="80" max="98" step="1">
+        </div>
+    </div>
+
+    <script>
+        const advancedBtn = document.getElementById('advancedBtn');
+        const advancedOptions = document.getElementById('advancedOptions');
+
+        advancedBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            advancedOptions.classList.toggle('show');
+            advancedBtn.textContent = advancedOptions.classList.contains('show') ? '▲ 高级选项' : '▼ 高级选项';
+            console.log('切换高级选项，当前状态:', advancedOptions.classList.contains('show'));
+        });
+    </script>
+</body>
+</html>
